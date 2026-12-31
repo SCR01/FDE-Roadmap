@@ -1,0 +1,8 @@
+{
+  "name": "FDE 2027 — The Field Guide",
+  "description": "From software engineer to Forward Deployed Engineer. A free, independent 8-chapter interactive roadmap and field manual.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
