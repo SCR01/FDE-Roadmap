@@ -2,6 +2,7 @@ import { RoadmapProgress, UnlockState } from "../types";
 
 const PROGRESS_KEY = "fde2027_progress_v1";
 const UNLOCK_KEY = "fde2027_unlock_v1";
+const PERMANENT_UNLOCK_KEY = "fde_2027_permanently_unlocked";
 const UNLOCK_SESSION_KEY = "fde2027_unlock_session_v1";
 
 export interface PendingUnlockSession {
@@ -64,25 +65,49 @@ export function resetProgressStorage(): RoadmapProgress {
   return { ...DEFAULT_PROGRESS };
 }
 
+export function isPermanentlyUnlocked(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(PERMANENT_UNLOCK_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 export function loadUnlockState(): UnlockState {
   if (typeof window === "undefined") return DEFAULT_UNLOCK;
   try {
+    const permanentFlag = window.localStorage.getItem(PERMANENT_UNLOCK_KEY) === "true";
     const raw = window.localStorage.getItem(UNLOCK_KEY);
-    if (!raw) return DEFAULT_UNLOCK;
-    const parsed = JSON.parse(raw) as Partial<UnlockState>;
-    return {
-      isUnlocked: Boolean(parsed.isUnlocked),
-      postUrl: typeof parsed.postUrl === "string" ? parsed.postUrl : "",
-      unlockedAt: typeof parsed.unlockedAt === "string" ? parsed.unlockedAt : null,
-    };
+    const parsed = raw ? (JSON.parse(raw) as Partial<UnlockState>) : null;
+    const legacyUnlocked = Boolean(parsed?.isUnlocked);
+
+    // Existing unlocked visitors keep permanent access seamlessly on upgrade
+    if (permanentFlag || legacyUnlocked) {
+      if (!permanentFlag) {
+        window.localStorage.setItem(PERMANENT_UNLOCK_KEY, "true");
+      }
+      return {
+        isUnlocked: true,
+        postUrl: typeof parsed?.postUrl === "string" ? parsed.postUrl : "",
+        unlockedAt: typeof parsed?.unlockedAt === "string" ? parsed.unlockedAt : null,
+      };
+    }
+
+    return DEFAULT_UNLOCK;
   } catch {
     return DEFAULT_UNLOCK;
   }
 }
 
+/**
+ * Persists permanent per-browser unlock access.
+ * Must only be called after successful backend verification of the unlock session.
+ */
 export function saveUnlockState(state: UnlockState): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !state.isUnlocked) return;
   try {
+    window.localStorage.setItem(PERMANENT_UNLOCK_KEY, "true");
     window.localStorage.setItem(UNLOCK_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage errors

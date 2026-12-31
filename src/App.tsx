@@ -95,9 +95,11 @@ export default function App() {
     saveProgress(progress);
   }, [progress]);
 
-  // Persist unlock state locally whenever it changes
+  // Persist permanent unlock flag strictly after successful backend verification
   useEffect(() => {
-    saveUnlockState(unlockState);
+    if (unlockState.isUnlocked) {
+      saveUnlockState(unlockState);
+    }
   }, [unlockState]);
 
   const navigate = useCallback(
